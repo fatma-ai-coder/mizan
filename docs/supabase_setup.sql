@@ -12,3 +12,8 @@ create table if not exists events (
 -- Lock it: the public app may only ADD rows. Nobody can read them with the public key.
 alter table events enable row level security;
 create policy "app can insert" on events for insert to anon with check (true);
+
+-- New Supabase projects do not give the public key any table rights by default.
+-- Allow ADD only (no read, no update, no delete):
+grant insert on table public.events to anon;
+grant usage on sequence public.events_id_seq to anon;

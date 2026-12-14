@@ -33,7 +33,7 @@ def _get_token():
         "https://iam.cloud.ibm.com/identity/token",
         data={"grant_type": "urn:ibm:params:oauth:grant-type:apikey",
               "apikey": os.environ["WATSONX_APIKEY"]},
-        timeout=30,
+        timeout=10,
     )
     r.raise_for_status()
     data = r.json()
@@ -53,7 +53,7 @@ def ask_llm(prompt, system="أنت مساعد مالي سعودي، تجيب ب�
             "max_tokens": max_tokens,
             "temperature": 0,  # 0 = same answer every time; good for a money app
         },
-        timeout=60,
+        timeout=20,
     )
     if not r.ok:
         raise RuntimeError(f"watsonx error {r.status_code}: {r.text[:300]}")

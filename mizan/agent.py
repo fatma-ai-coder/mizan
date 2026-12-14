@@ -65,9 +65,12 @@ def route_offline(question):
     return "help", {}
 
 
-def run(question, df, today=None, gold_price=485.0):
-    """Returns dict: tool, args, reply, source ('llm' or 'offline')."""
+def run(question, df, today=None, gold_price=485.0, use_llm=True):
+    """Returns dict: tool, args, reply, source ('llm' or 'offline').
+    use_llm=False skips the LLM (visitor reached the limit) and uses the backup."""
     try:
+        if not use_llm:
+            raise RuntimeError("AI limit reached")
         tool, args = route(question)
         source = "llm"
     except Exception:

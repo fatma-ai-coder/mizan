@@ -12,6 +12,7 @@ import streamlit as st
 from mizan.metrics import score
 from mizan.parser import parse_sms
 from mizan.scam import explain, find_red_flags, is_scam, risk_score
+from mizan.usage import log, new_visitor_id
 from mizan.zakat import DEFAULT_START, estimate_savings, zakat_due
 
 ROOT = Path(__file__).parent
@@ -108,6 +109,30 @@ def load_scores():
 
 
 df = load_data()
+
+# ---------- Private usage tracking (only Fatma sees it; see mizan/usage.py) ----------
+if "visitor" not in st.session_state:
+    st.session_state["visitor"] = new_visitor_id()
+    try:  # where they came from (?src=linkedin in the link) and phone or computer
+        src = st.query_params.get("src", "direct")
+        ua = (getattr(st, "context", None) and st.context.headers.get("User-Agent")) or ""
+        device = "phone" if "Mobi" in ua else ("computer" if ua else "unknown")
+    except Exception:
+        src, device = "direct", "unknown"
+    log(st.session_state["visitor"], "visit", src=str(src)[:30], device=device)
+
+
+def track(event, **details):
+    log(st.session_state["visitor"], event, **details)
+
+
+def track_change(name, value):
+    """Log a setting only when the visitor changes it (not on first load)."""
+    key = f"_last_{name}"
+    if key in st.session_state and st.session_state[key] != value:
+        track(name, value=value)
+    st.session_state[key] = value
+
 S = load_scores()
 blind = S["blind"]
 
@@ -288,6 +313,32 @@ st.markdown(f"""
 tab_chat, tab_sms, tab_spend, tab_zakat, tab_eval = st.tabs(
     ["💬\nاسأل", "🛡️\nاحتيال؟", "📊\nمصاريفي", "🕌\nزكاتي", "✅\nليش تثق؟"])
 
+# ---------- Safety for a public link ----------
+# Every AI call costs IBM credit. Each visitor gets AI_PER_VISITOR calls, and the whole
+# app gets AI_PER_DAY. After that, Mizan keeps working with the backup rules (no AI).
+AI_PER_VISITOR, AI_PER_DAY = 15, 300
+
+
+@st.cache_resource
+def _daily_counter():
+    return {"day": None, "n": 0}  # shared by every visitor (one copy per server)
+
+
+def ai_allowed():
+    day = _daily_counter()
+    today = pd.Timestamp.now().date()
+    if day["day"] != today:
+        day["day"], day["n"] = today, 0
+    return st.session_state.get("ai_used", 0) < AI_PER_VISITOR and day["n"] < AI_PER_DAY
+
+
+def count_ai_call():
+    st.session_state["ai_used"] = st.session_state.get("ai_used", 0) + 1
+    _daily_counter()["n"] += 1
+
+
+PRIVACY = '<div class="why">🔒 لا تلصق رسائل حقيقية فيها رقم بطاقتك أو رمز تحقق. هذي نسخة تجريبية.</div>'
+
 # ---------- 1. Ask ----------
 with tab_chat:
     intro("💬", "اسأل عن فلوسك", "اكتب سؤالك بلهجتك، أو جرّب سؤال جاهز:")
@@ -298,18 +349,31 @@ with tab_chat:
     for c, (label, q) in zip(cols, quick.items()):
         if c.button(label, use_container_width=True):
             st.session_state["q"] = q
-    typed = st.chat_input("مثلاً: كم صرفت على البنزين الشهر اللي فات؟")
+    typed = st.chat_input("مثلاً: كم صرفت على البنزين الشهر اللي فات؟", max_chars=300)
     question = typed or st.session_state.pop("q", None)
     if question:
         from mizan.agent import run
+        use_ai = ai_allowed()
         with st.spinner("ميزان يفكّر..."):
-            r = run(question, df, today=pd.Timestamp("2026-12-13").date(), gold_price=485.0)
+            try:
+                r = run(question, df, today=pd.Timestamp("2026-12-13").date(), gold_price=485.0, use_llm=use_ai)
+            except Exception as e:
+                track("error", where="chat", error=type(e).__name__)
+                r = {"tool": "help", "args": {}, "source": "offline",
+                     "reply": "صار خطأ بسيط، جرّب تكتب سؤالك بطريقة ثانية. مثلاً: كم صرفت على المطاعم هالشهر؟"}
+        if use_ai:
+            count_ai_call()
+        track("question", text=re.sub(r"\d{6,}", "######", question)[:300],  # hide long numbers
+              quick=question in quick.values(), tool=r["tool"], source=r["source"],
+              ai_limit_hit=not use_ai)
         reply = re.sub(r"([\d,]+\.\d{2}) ريال", lambda m: RS + m.group(1), html.escape(r["reply"]))
         st.markdown(f'<div class="ask">{html.escape(question)}</div><div class="answer">{reply}</div>', unsafe_allow_html=True)
         tool_ar = {"spending": "📊 حاسبة المصاريف", "check_sms": "🛡️ فاحص الرسائل",
                    "zakat": "🕌 حاسبة الزكاة", "help": "💬 مساعدة"}[r["tool"]]
-        st.markdown(f'<div class="why">✓ الذكاء الاصطناعي فهم سؤالك واختار <b>{tool_ar}</b>، والرقم محسوب ببايثون من بياناتك، مو تخمين.</div>',
-                    unsafe_allow_html=True)
+        who = "الذكاء الاصطناعي فهم سؤالك" if r["source"] == "llm" else "القواعد الاحتياطية فهمت سؤالك"
+        tail = "" if r["tool"] == "help" else "، والرقم محسوب ببايثون من بياناتك، مو تخمين"
+        st.markdown(f'<div class="why">✓ {who} واختار <b>{tool_ar}</b>{tail}.</div>', unsafe_allow_html=True)
+    st.markdown(PRIVACY, unsafe_allow_html=True)
 
 # ---------- 2. Suspicious message ----------
 with tab_sms:
@@ -322,10 +386,14 @@ with tab_sms:
         "🧾 عملية شراء عادية": "بنك الواحة\nشراء عبر نقاط البيع\nبطاقة: مدى *4821\nمبلغ: 245.50 ريال\nلدى: مطعم الريف\nفي: 03/12/2026",
     }
     pick = st.selectbox("اختر مثال", list(examples))
-    text = st.text_area("نص الرسالة (لا تلصق بيانات حقيقية)", examples[pick], height=110)
+    text = st.text_area("نص الرسالة", examples[pick], height=110, max_chars=600)
+    st.markdown(PRIVACY, unsafe_allow_html=True)
     if st.button("🔍 افحص الرسالة", type="primary"):
         flags = find_red_flags(text)
         pts = risk_score(flags)
+        # never save the message itself: it could be someone's real bank SMS
+        track("scam_check", message=pick if text == examples[pick] else "own message",
+              verdict="scam" if is_scam(text) else "safe", flags=len(flags))
         if is_scam(text):
             level = min(100, pts * 25)
             items = "".join(f"<li>{f}</li>" for f in flags)
@@ -334,7 +402,10 @@ with tab_sms:
                         unsafe_allow_html=True)
             with st.spinner("ميزان يشرح لك..."):
                 try:
+                    if not ai_allowed():
+                        raise RuntimeError("AI limit reached")
                     msg = explain(text, flags)
+                    count_ai_call()
                 except Exception:
                     msg = "لا تضغط على الرابط ولا تعطي أحد رمز التحقق أو رقم بطاقتك. تواصل مع بنكك من تطبيقه الرسمي."
             st.markdown(f'<div class="card"><b>وش أسوي؟</b><br>{html.escape(msg)}</div>', unsafe_allow_html=True)
@@ -354,6 +425,7 @@ with tab_spend:
     months = sorted(df["date"].dt.to_period("M").unique(), reverse=True)
     opts = {**{f"{MONTH_AR[m.month]} {m.year}": str(m) for m in months}, "كل الفترة": "all"}  # newest month first = same story as the green card
     choice = opts[st.selectbox("اختر الشهر", list(opts))]
+    track_change("month", choice)
     view = df if choice == "all" else df[df["date"].dt.to_period("M").astype(str) == choice]
     spent, income = view[view["direction"] == "debit"], view[view["direction"] == "credit"]
     total_out, total_in = spent["amount"].sum(), income["amount"].sum()
@@ -387,6 +459,8 @@ with tab_zakat:
     c1, c2 = st.columns(2)
     start = c1.number_input("رصيدك قبل هالرسائل", value=DEFAULT_START, step=10000.0)
     gold = c2.number_input("سعر جرام الذهب (عيار 24)", value=485.0, step=5.0)
+    track_change("zakat_balance", start)
+    track_change("zakat_gold", gold)
     savings = estimate_savings(df, start)
     nisab = 85 * gold
     fill = min(100, savings / nisab * 100) if nisab else 0
@@ -429,4 +503,20 @@ try:
     import mizan.llm  # noqa: F401  (loads .env)
 except Exception:
     pass
-st.markdown('<div class="foot">نسخة تجريبية · بيانات وهمية · ليس نصيحة مالية أو شرعية</div>', unsafe_allow_html=True)
+# ---------- Feedback: the most useful thing for learning what users want ----------
+st.markdown('<div class="section-t" style="font-size:18px">وش رأيك في ميزان؟</div>', unsafe_allow_html=True)
+if st.session_state.get("fb_done"):
+    st.markdown('<div class="why">شكراً! رأيك وصل 💚</div>', unsafe_allow_html=True)
+else:
+    f1, f2 = st.columns(2)
+    vote = "up" if f1.button("👍 عجبني", use_container_width=True) else ("down" if f2.button("👎 يحتاج تحسين", use_container_width=True) else None)
+    if vote:
+        st.session_state["fb_vote"] = vote
+    if st.session_state.get("fb_vote"):
+        comment = st.text_input("تبي تضيف شي؟ (اختياري)", max_chars=200)
+        if st.button("أرسل", type="primary"):
+            track("feedback", vote=st.session_state["fb_vote"], comment=re.sub(r"\d{6,}", "######", comment))
+            st.session_state["fb_done"] = True
+            st.rerun()
+
+st.markdown('<div class="foot">نسخة تجريبية · بيانات وهمية · ليس نصيحة مالية أو شرعية<br>نجمع إحصاءات استخدام مجهولة لتحسين ميزان</div>', unsafe_allow_html=True)

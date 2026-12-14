@@ -11,3 +11,5 @@ data/*_result_*.txt
 
 # personal files, not part of the project
 assets/lockscreen.*
+
+data/usage_log.csv

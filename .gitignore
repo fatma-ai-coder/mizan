@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+static/fonts/
+
+# local backups and results, not part of the project
+*_backup*
+app_previous.py
+data/*_result_*.txt
+
+# personal files, not part of the project
+assets/lockscreen.*

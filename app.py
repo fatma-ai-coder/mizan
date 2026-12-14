@@ -176,12 +176,11 @@ st.markdown("""<style>
 </style>""", unsafe_allow_html=True)
 
 # ---------- v5 design layer: calm, spacious, Thmanyah Sans ----------
-# Put the Thmanyah .otf files in static/fonts/ named thmanyah-regular / -medium / -bold / -black.
-# They are NOT committed to GitHub (license forbids sharing the files); without them it falls back to IBM Plex Sans Arabic.
-_F = "app/static/fonts/thmanyah-"
+# Thmanyah is used only if installed on the visitor's device (its license forbids sharing the files).
+# Otherwise it falls back to IBM Plex Sans Arabic.
 st.markdown("""<style>
 """ + "".join(f"""@font-face{{font-family:'Thmanyah';font-weight:{w};font-display:swap;
-  src:local('thmanyah sans {n}'),url('{_F}{f}.otf') format('opentype'),url('{_F}{f}.woff2') format('woff2'),url('{_F}{f}.ttf') format('truetype')}}
+  src:local('thmanyah sans {n}')}}
 """ for w, n, f in [(400, "Regular", "regular"), (500, "Medium", "medium"), (700, "Bold", "bold"), (900, "Black", "black")]) + """
 :root{--ink:#0c0c0e;--muted:#7a7a80;--line:#ececee;--soft:#eef7f2}
 html,body,.stApp,.stApp *:not(.rs){font-family:'Thmanyah','IBM Plex Sans Arabic',sans-serif!important}
@@ -247,7 +246,7 @@ div.stButton>button[kind="primary"]:hover{background:#0b7650;color:#fff}
 [data-testid="stTabs"] [role="tablist"]{position:sticky;top:-14px;z-index:20;box-shadow:0 8px 16px -12px rgba(0,0,0,.25)}
 .rs{color:#c99a2e}
 .balance .rs,.zres .rs,.answer .rs,.kpi .main .rs{color:#f5cd57!important}
-.foot{text-align:center;color:#c4c4c8;font-size:11px;margin-top:28px;direction:rtl}
+.foot{text-align:center;color:#6e6e74;font-size:11px;margin-top:28px;direction:rtl}
 .intro p{margin-top:2px}
 
 /* v7: one row of tabs that scrolls sideways, green second line, content higher */
@@ -486,6 +485,7 @@ with tab_eval:
     caught = b["scams"] - b["missed_scams"]
     st.markdown(f"""
     <div class="trust"><div class="big">{b['field_accuracy']['amount'] * 100:.0f}%</div><div><b>المبالغ مقروءة صح</b><small>على {b['transactions']} رسالة بنك ما شافها قبل</small></div></div>
+    <div class="trust weak"><div class="big">{b['field_accuracy']['merchant'] * 100:.0f}%</div><div><b>اسم المحل مقروء صح</b><small>نقطة ضعف: صيغ رسائل جديدة ما تعلّمها بعد. المبلغ يبقى صحيح.</small></div></div>
     <div class="trust"><div class="big">{b['false_alarms']}</div><div><b>إنذارات كاذبة</b><small>ما قال "احتيال" عن ولا رسالة سليمة من {b['legit']}</small></div></div>
     <div class="trust"><div class="big">0</div><div><b>أرقام من خيال الذكاء الاصطناعي</b><small>الذكاء الاصطناعي يفهم الكلام فقط، وكل رقم يحسبه بايثون</small></div></div>
     <div class="trust{' weak' if caught < b['scams'] else ''}"><div class="big">{caught}/{b['scams']}</div><div><b>رسائل احتيال التقطها</b><small>{'كان يفوّت الاحتيال اللي بدون رابط (مثل "موظف البنك" يطلب الرمز). لقينا نقطة الضعف وصلّحناها.' if caught == b['scams'] else 'فوّت رسالة فيها رابط عادي (.com) بدون كلمات تحذير. الخطوة الجاية: مقارنة الرابط بمواقع البنوك الرسمية.'}</small></div></div>

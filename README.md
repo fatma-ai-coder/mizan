@@ -4,7 +4,6 @@
 It flags scam messages, sorts your spending, answers money questions in Saudi dialect, and estimates your zakat.
 
 > Demo only. All bank messages and banks in this project are fake. Not financial or religious advice.
-> The live demo counts anonymous usage (which features are used). It never saves what you type.
 
 <!-- Add a screenshot here: ![Mizan](assets/screenshot.png) -->
 
@@ -73,7 +72,6 @@ mizan/scam.py       Scam red flags (rules, explainable)
 mizan/agent.py      LLM picks the tool, Python answers
 mizan/zakat.py      Zakat estimate (pure math)
 mizan/metrics.py    Scoring used by the tests and the app
-mizan/track.py      Anonymous usage counts (off unless a token is set)
 data/               Fake SMS datasets and the scripts that make them
 ```
 

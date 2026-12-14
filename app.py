@@ -13,7 +13,6 @@ from mizan.metrics import score
 from mizan.parser import parse_sms
 from mizan.scam import explain, find_red_flags, is_scam, risk_score
 from mizan.zakat import DEFAULT_START, estimate_savings, zakat_due
-from mizan import track
 
 ROOT = Path(__file__).parent
 st.set_page_config(page_title="Mizan | ميزان", page_icon="⚖️", layout="centered", initial_sidebar_state="collapsed")
@@ -109,7 +108,6 @@ def load_scores():
 
 
 df = load_data()
-track.log_visit()
 S = load_scores()
 blind = S["blind"]
 
@@ -300,14 +298,12 @@ with tab_chat:
     for c, (label, q) in zip(cols, quick.items()):
         if c.button(label, use_container_width=True):
             st.session_state["q"] = q
-            track.log("quick_question", label)
     typed = st.chat_input("مثلاً: كم صرفت على البنزين الشهر اللي فات؟")
     question = typed or st.session_state.pop("q", None)
     if question:
         from mizan.agent import run
         with st.spinner("ميزان يفكّر..."):
             r = run(question, df, today=pd.Timestamp("2026-12-13").date(), gold_price=485.0)
-        track.log("ask", f'{"typed" if typed else "button"}:{r["tool"]}')  # which tool, never the text
         reply = re.sub(r"([\d,]+\.\d{2}) ريال", lambda m: RS + m.group(1), html.escape(r["reply"]))
         st.markdown(f'<div class="ask">{html.escape(question)}</div><div class="answer">{reply}</div>', unsafe_allow_html=True)
         tool_ar = {"spending": "📊 حاسبة المصاريف", "check_sms": "🛡️ فاحص الرسائل",
@@ -328,7 +324,6 @@ with tab_sms:
     pick = st.selectbox("اختر مثال", list(examples))
     text = st.text_area("نص الرسالة (لا تلصق بيانات حقيقية)", examples[pick], height=110)
     if st.button("🔍 افحص الرسالة", type="primary"):
-        track.log("scam_check", f'{"example:" + pick if text == examples[pick] else "own_text"}:{"scam" if is_scam(text) else "safe"}')
         flags = find_red_flags(text)
         pts = risk_score(flags)
         if is_scam(text):
@@ -358,11 +353,7 @@ with tab_spend:
     intro("📊", "وين راحت فلوسك؟", "كل عملية مرتّبة تلقائياً.")
     months = sorted(df["date"].dt.to_period("M").unique(), reverse=True)
     opts = {**{f"{MONTH_AR[m.month]} {m.year}": str(m) for m in months}, "كل الفترة": "all"}  # newest month first = same story as the green card
-    month_label = st.selectbox("اختر الشهر", list(opts))
-    choice = opts[month_label]
-    if st.session_state.get("_month") not in (None, month_label):
-        track.log("spending_month", choice)
-    st.session_state["_month"] = month_label
+    choice = opts[st.selectbox("اختر الشهر", list(opts))]
     view = df if choice == "all" else df[df["date"].dt.to_period("M").astype(str) == choice]
     spent, income = view[view["direction"] == "debit"], view[view["direction"] == "credit"]
     total_out, total_in = spent["amount"].sum(), income["amount"].sum()
@@ -396,9 +387,6 @@ with tab_zakat:
     c1, c2 = st.columns(2)
     start = c1.number_input("رصيدك قبل هالرسائل", value=DEFAULT_START, step=10000.0)
     gold = c2.number_input("سعر جرام الذهب (عيار 24)", value=485.0, step=5.0)
-    if (start, gold) != (DEFAULT_START, 485.0) and st.session_state.get("_zakat") != (start, gold):
-        track.log("zakat_changed", "balance" if start != DEFAULT_START else "gold")
-    st.session_state["_zakat"] = (start, gold)
     savings = estimate_savings(df, start)
     nisab = 85 * gold
     fill = min(100, savings / nisab * 100) if nisab else 0

@@ -1,6 +1,8 @@
 # Mizan ميزان
 
 **An Arabic AI money assistant that reads Saudi bank SMS.**
+
+**Live demo: https://mizan-sa.streamlit.app**
 It flags scam messages, sorts your spending, answers money questions in Saudi dialect, and estimates your zakat.
 
 > Demo only. All bank messages and banks in this project are fake. Not financial or religious advice.

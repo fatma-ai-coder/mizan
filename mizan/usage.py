@@ -27,6 +27,14 @@ import mizan.llm  # noqa: F401  (loads keys from .env or Streamlit Secrets)
 LOCAL_LOG = Path(__file__).resolve().parent.parent / "data" / "usage_log.csv"
 
 
+def supabase_headers(key, extra=None):
+    """New Supabase keys (sb_...) go only in "apikey"; old JWT keys also need "Authorization"."""
+    h = {"apikey": key, **(extra or {})}
+    if not key.startswith("sb_"):
+        h["Authorization"] = f"Bearer {key}"
+    return h
+
+
 def new_visitor_id():
     return uuid.uuid4().hex[:10]  # random, means nothing outside this visit
 
@@ -38,8 +46,7 @@ def log(visitor, event, **details):
         url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_KEY")
         if url and key:
             requests.post(f"{url}/rest/v1/events", json=row, timeout=3,
-                          headers={"apikey": key, "Authorization": f"Bearer {key}",
-                                   "Prefer": "return=minimal"})
+                          headers=supabase_headers(key, {"Prefer": "return=minimal"}))
         else:
             new = not LOCAL_LOG.exists()
             with open(LOCAL_LOG, "a", newline="", encoding="utf-8") as f:

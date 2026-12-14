@@ -11,11 +11,12 @@ from pathlib import Path
 import pandas as pd
 import requests
 import mizan.llm  # noqa: F401  (loads .env, same as the app)
+from mizan.usage import supabase_headers
 
 url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_READ_KEY")
 if url and key:
     rows = requests.get(f"{url}/rest/v1/events?select=*&order=ts", timeout=15,
-                        headers={"apikey": key, "Authorization": f"Bearer {key}"}).json()
+                        headers=supabase_headers(key)).json()
     df = pd.DataFrame(rows)
     source = "Supabase (online)"
 else:

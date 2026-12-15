@@ -15,6 +15,8 @@ from mizan.scam import explain, find_red_flags, is_scam, risk_score
 from mizan.usage import log, new_visitor_id
 from mizan.zakat import DEFAULT_START, estimate_savings, zakat_due
 
+GOLD_PRICE = 485.0  # approx. SAR per gram of 24k gold, checked Dec 2026
+
 ROOT = Path(__file__).parent
 st.set_page_config(page_title="Mizan | ميزان", page_icon="⚖️", layout="centered", initial_sidebar_state="collapsed")
 
@@ -78,7 +80,7 @@ table.eval th,table.eval td{padding:8px 6px;border-bottom:1px solid var(--line);
 table.eval th{background:var(--soft);color:var(--ink)}
 /* On a real phone: no phone-inside-a-phone. Plain full-screen app instead. */
 @media (max-width:640px){.stApp{background:#f6f8f5}
-  .block-container{border:0;border-radius:0;margin:0;box-shadow:none;height:auto;max-height:none;overflow:visible;padding:18px 16px 30px!important}
+  .block-container{border:0!important;border-radius:0!important;margin:0!important;box-shadow:none!important;height:auto!important;max-height:none!important;overflow:visible!important;padding:18px 16px 30px!important}
   .block-container:before{display:none}[data-testid="stMain"],.stMain,section.main{overflow:visible}}
 </style>
 """, unsafe_allow_html=True)
@@ -359,7 +361,7 @@ with tab_chat:
         use_ai = ai_allowed()
         with st.spinner("ميزان يفكّر..."):
             try:
-                r = run(question, df, today=pd.Timestamp("2026-12-13").date(), gold_price=485.0, use_llm=use_ai)
+                r = run(question, df, today=pd.Timestamp("2026-12-13").date(), gold_price=GOLD_PRICE, use_llm=use_ai)
             except Exception as e:
                 track("error", where="chat", error=type(e).__name__)
                 r = {"tool": "help", "args": {}, "source": "offline",
@@ -459,11 +461,9 @@ with tab_spend:
 with tab_zakat:
     intro("🕌", "كم زكاتي؟", "تقدير بسيط في ٣ خطوات.")
     result_box = st.container()  # the answer shows first, above the inputs
-    c1, c2 = st.columns(2)
-    start = c1.number_input("رصيدك قبل هالرسائل", value=DEFAULT_START, step=10000.0)
-    gold = c2.number_input("سعر جرام الذهب (عيار 24)", value=485.0, step=5.0)
+    start = st.number_input("رصيدك قبل هالرسائل", value=DEFAULT_START, step=10000.0)
+    gold = GOLD_PRICE  # fixed: approx. 24k price per gram in SAR (Dec 2026)
     track_change("zakat_balance", start)
-    track_change("zakat_gold", gold)
     savings = estimate_savings(df, start)
     nisab = 85 * gold
     fill = min(100, savings / nisab * 100) if nisab else 0
@@ -476,7 +476,7 @@ with tab_zakat:
                         unsafe_allow_html=True)
     st.markdown(f"""
     <div class="zstep"><div class="n">💵</div><div class="t"><b>فلوسك</b><br>رصيدك + دخلك − مصاريفك</div><div class="v">{money(savings)}</div></div>
-    <div class="zstep"><div class="n">⚖️</div><div class="t"><b>النصاب</b> (أقل مبلغ تجب فيه الزكاة)<br>قيمة 85 جرام ذهب
+    <div class="zstep"><div class="n">⚖️</div><div class="t"><b>النصاب</b> (أقل مبلغ تجب فيه الزكاة)<br>قيمة 85 جرام ذهب × {gold:.0f} ريال للجرام (سعر تقريبي)
       <div class="zbar"><i style="width:{fill:.0f}%"></i></div>{'✅ فلوسك فوق النصاب' if savings >= nisab else '❌ فلوسك أقل من النصاب'}</div><div class="v">{money(nisab)}</div></div>
     <div class="zstep"><div class="n">🌙</div><div class="t"><b>الحول</b><br>لازم تمر سنة هجرية كاملة والمبلغ فوق النصاب</div></div>
     """, unsafe_allow_html=True)

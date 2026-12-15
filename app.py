@@ -199,6 +199,7 @@ html,body,.stApp,.stApp *:not(.rs){font-family:'Thmanyah','IBM Plex Sans Arabic'
 .hero .h .g{color:#b4b4ba}
 .hero .tag{font-size:17px;color:#55555c;margin-top:16px;line-height:1.85;font-weight:400}
 .hero .pill{background:var(--soft);border:0;color:#0e8a5f;font-weight:500;margin-top:14px;box-shadow:none}
+.hero .en{direction:ltr;text-align:right;font-size:13px;color:#8a8a90;margin-top:4px;letter-spacing:.2px}
 
 /* the green card stays, cleaner */
 .balance{border-radius:26px;padding:24px;background:linear-gradient(150deg,#14a06c 0%,#0b7650 45%,#05392a 100%);
@@ -296,6 +297,7 @@ st.markdown(f"""
   <div class="eyebrow">هلا 👋 أنا مساعدك المالي</div>
   <div class="h"><div>أرتّب فلوسك</div><div class="g">وأحميك من الاحتيال</div></div>
   <div class="tag">أقرأ رسائل بنوكك وأكشف الاحتيال، وكل رقم محسوب مو تخمين.</div>
+  <div class="en">Arabic AI money assistant · demo data</div>
   <span class="pill">نسخة تجريبية · بيانات وهمية</span>
 </div>
 <div class="tilt"><div class="balance">

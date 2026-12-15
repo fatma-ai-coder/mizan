@@ -22,7 +22,7 @@ st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap');
 :root{--ink:#10231e;--muted:#6b7c75;--g1:#0e8a5f;--g2:#06402e;--gold:#d9b25f;--soft:#e9f5ee;--line:#e6ece7;--red:#d64535;--redsoft:#fff0ee}
-html,body,.stApp,.stApp *:not(.rs){font-family:'IBM Plex Sans Arabic',sans-serif!important}
+html,body,.stApp,.stApp *:not(.rs):not([data-testid="stIconMaterial"]){font-family:'IBM Plex Sans Arabic',sans-serif!important}
 .stApp p,.stApp li,.stApp label,.stApp button{line-height:1.75;letter-spacing:0}
 [data-testid="stVerticalBlock"]{gap:.85rem}
 [data-testid="stHeader"],[data-testid="stToolbar"],footer{display:none!important}
@@ -170,7 +170,7 @@ st.markdown("""<style>
 .zres{background:linear-gradient(135deg,var(--g1),var(--g2));color:white;border-radius:22px;padding:18px;direction:rtl;margin:10px 0}
 .zres small{opacity:.85}.zres .big{font-size:34px;font-weight:800;direction:ltr;text-align:right}.zres .rs{color:var(--gold)}
 .trust{direction:rtl;background:white;border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:8px 0;display:flex;gap:14px;align-items:center}
-.trust .big{font-size:30px;font-weight:800;color:var(--g1);min-width:74px;text-align:center}
+.trust .big{font-size:30px;font-weight:800;color:var(--g1);min-width:74px;text-align:center;white-space:nowrap;direction:ltr}
 .trust b{display:block;font-size:15px;color:var(--ink)}.trust small{color:var(--muted);font-size:13px;line-height:1.6}
 .trust.weak .big{color:#c98a12}
 </style>""", unsafe_allow_html=True)
@@ -183,7 +183,7 @@ st.markdown("""<style>
   src:local('thmanyah sans {n}')}}
 """ for w, n, f in [(400, "Regular", "regular"), (500, "Medium", "medium"), (700, "Bold", "bold"), (900, "Black", "black")]) + """
 :root{--ink:#0c0c0e;--muted:#7a7a80;--line:#ececee;--soft:#eef7f2}
-html,body,.stApp,.stApp *:not(.rs){font-family:'Thmanyah','IBM Plex Sans Arabic',sans-serif!important}
+html,body,.stApp,.stApp *:not(.rs):not([data-testid="stIconMaterial"]){font-family:'Thmanyah','IBM Plex Sans Arabic',sans-serif!important}
 .stApp{background:#0c0c0e}
 .block-container{background:#fff;border-color:#000;box-shadow:0 40px 100px rgba(0,0,0,.7),0 0 0 2px #26262a inset;padding:26px 24px 40px!important}
 [data-testid="stVerticalBlock"]{gap:1.1rem}
@@ -524,3 +524,20 @@ else:
             st.rerun()
 
 st.markdown('<div class="foot">نسخة تجريبية · بيانات وهمية · ليس نصيحة مالية أو شرعية<br>نجمع إحصاءات استخدام مجهولة لتحسين ميزان</div>', unsafe_allow_html=True)
+
+# phone: when a tab is tapped while scrolled down, jump back to the top of the tabs
+import streamlit.components.v1 as components
+components.html("""<script>
+const d = window.parent.document;
+if (!d.mizanTabScroll) {
+  d.mizanTabScroll = true;
+  d.addEventListener('click', e => {
+    if (!e.target.closest('[role="tab"]')) return;
+    setTimeout(() => {
+      const box = d.querySelector('[data-testid="stTabs"]');
+      if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({block: 'start'});
+    }, 60);
+  }, true);
+}
+</script>""", height=0)
+st.markdown('<style>.element-container:has(iframe[height="0"]),.stElementContainer:has(iframe[height="0"]){display:none}</style>', unsafe_allow_html=True)

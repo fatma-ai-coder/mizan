@@ -46,9 +46,9 @@ html,body,.stApp,.stApp *:not(.rs){font-family:'IBM Plex Sans Arabic',sans-serif
 .chip{background:white;border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:12.5px;color:var(--muted)}
 .chip b{color:var(--g1)}
 [data-testid="stTabs"] [role="tablist"]{gap:4px;background:#eaefeb;border-radius:14px;padding:4px;border:0;direction:rtl}
-[data-testid="stTabs"] button[role="tab"]{border-radius:11px;padding:8px 6px;color:#56685f;flex:1}
-[data-testid="stTabs"] button[role="tab"] p{font-size:14.5px;font-weight:700}
-[data-testid="stTabs"] button[aria-selected="true"]{background:white;color:var(--g2);box-shadow:0 2px 6px rgba(0,0,0,.06)}
+[data-testid="stTabs"] [role="tab"]{border-radius:11px;padding:8px 6px;color:#56685f;flex:1}
+[data-testid="stTabs"] [role="tab"] p{font-size:14.5px;font-weight:700}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"]{background:white;color:var(--g2);box-shadow:0 2px 6px rgba(0,0,0,.06)}
 [data-testid="stTabs"] [data-baseweb="tab-highlight"],[data-testid="stTabs"] [data-baseweb="tab-border"]{display:none}
 div.stButton>button{border-radius:16px;border:1px solid var(--line);background:white;min-height:52px;padding:8px 6px}
 div.stButton>button p{font-size:14px;font-weight:700;line-height:1.4}
@@ -154,8 +154,8 @@ st.markdown("""<style>
 .intro b{font-size:17px;color:var(--ink);display:block;margin-bottom:2px}
 .intro p{margin:0;color:var(--muted);font-size:14px;line-height:1.7}
 [data-testid="stTabs"] [role="tablist"]{flex-wrap:wrap;row-gap:4px}
-[data-testid="stTabs"] button[role="tab"]{flex:1 1 30%}
-[data-testid="stTabs"] button[role="tab"] p{font-size:13.5px}
+[data-testid="stTabs"] [role="tab"]{flex:1 1 30%}
+[data-testid="stTabs"] [role="tab"] p{font-size:13.5px}
 .insight{direction:rtl;background:var(--soft);border-radius:16px;padding:12px 14px;color:var(--g2);font-size:14.5px;line-height:1.8;margin:6px 0}
 .tx{display:flex;align-items:center;gap:10px;direction:rtl;padding:10px 2px;border-bottom:1px solid var(--line)}
 .tx:last-child{border-bottom:0}
@@ -219,9 +219,9 @@ html,body,.stApp,.stApp *:not(.rs){font-family:'Thmanyah','IBM Plex Sans Arabic'
 
 /* tabs: simple underline, not boxes */
 [data-testid="stTabs"] [role="tablist"]{background:#f4f4f5;box-shadow:none;border-radius:16px;padding:5px}
-[data-testid="stTabs"] button[role="tab"] p{font-size:14px;font-weight:500;color:#55555c}
-[data-testid="stTabs"] button[aria-selected="true"]{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
-[data-testid="stTabs"] button[aria-selected="true"] p{color:var(--ink)!important;font-weight:700}
+[data-testid="stTabs"] [role="tab"] p{font-size:14px;font-weight:500;color:#55555c}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"]{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p{color:var(--ink)!important;font-weight:700}
 
 /* flat cards, thin lines, lots of air */
 .card,.intro,.trust,.zstep{border:1px solid var(--line);box-shadow:none;border-radius:20px}
@@ -256,8 +256,10 @@ div.stButton>button[kind="primary"]:hover{background:#0b7650;color:#fff}
 [data-testid="stTabs"] [role="tablist"]{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:4px}
 [data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar{display:none}
 /* v8: iPhone-style tab bar: icon on top, word below, all 5 visible */
-[data-testid="stTabs"] button[role="tab"]{flex:1 1 0!important;padding:7px 2px;min-width:0;height:auto}
-[data-testid="stTabs"] button[role="tab"] p{white-space:pre-line;font-size:13px!important;line-height:1.35;text-align:center}
+[data-testid="stTabs"] [role="tab"]{flex:1 1 0!important;padding:7px 2px;min-width:0;height:auto}
+[data-testid="stTabs"] [role="tab"] p{white-space:pre-line!important;font-size:13px!important;line-height:1.35;text-align:center}
+[data-testid="stTabs"] [role="tab"]{height:auto!important;padding:7px 2px!important;justify-content:center;border:0!important;border-bottom:0!important}
+[data-testid="stTabs"] [role="tab"]::after,[data-testid="stTabs"] [role="tab"]::before{display:none!important}
 
 
 .verdict h3{font-size:30px!important;font-weight:700}
